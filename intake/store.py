@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS documents (
   partner_match TEXT,
   invoice_number TEXT,
   total INTEGER,
+  bank_account TEXT,
   issues TEXT,
   transcription TEXT,
   second_transcription TEXT,
@@ -93,6 +94,17 @@ def find_same_invoice(conn, partner_code: str, invoice_number: str, exclude_id: 
         (partner_code, invoice_number, exclude_id),
     ).fetchone()
     return _decode(row) if row else None
+
+
+def previous_for_partner(conn, partner_code, exclude_id: int):
+    """Bank line + filename of the latest other invoice from this supplier."""
+    if not partner_code:
+        return None
+    row = conn.execute(
+        "SELECT bank_account, filename FROM documents WHERE partner_code=? AND id<>? "
+        "AND bank_account IS NOT NULL AND status NOT IN ('REJECTED','FAILED') ORDER BY id DESC LIMIT 1",
+        (partner_code, exclude_id)).fetchone()
+    return (row["bank_account"], row["filename"]) if row else None
 
 
 def upsert(conn, fields: dict) -> int:

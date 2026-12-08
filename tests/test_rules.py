@@ -13,7 +13,7 @@ from intake.normalize import parse_amount, parse_date, rate_to_tax_code  # noqa:
 from intake.partners import match_partner  # noqa: E402
 from intake.pipeline import preview_api_checks  # noqa: E402
 from intake.validate import (  # noqa: E402
-    check_arithmetic, check_handwriting, check_partner, check_second_opinion, check_tax_rules,
+    check_addressee, check_bank, check_arithmetic, check_handwriting, check_partner, check_second_opinion, check_tax_rules,
     check_text_layer,
 )
 
@@ -69,12 +69,21 @@ class NormalizeTests(unittest.TestCase):
         self.assertIsNone(parse_amount("12.5"))  # JPY has no decimals
         self.assertIsNone(parse_amount(None))
         self.assertIsNone(parse_amount(""))
+        # review findings: these used to become wrong numbers silently
+        self.assertEqual(parse_amount("¥184,800-"), 184800)  # trailing '-' is not a minus
+        self.assertIsNone(parse_amount("184,800円(税込)"))
+        self.assertIsNone(parse_amount("¥184,800 (うち消費税16,800)"))
+        self.assertIsNone(parse_amount("1,250 x 2"))
+        self.assertIsNone(parse_amount("1.000"))
 
     def test_tax_codes(self):
         self.assertEqual(rate_to_tax_code("10%"), "T10")
         self.assertEqual(rate_to_tax_code("８％"), "T08")
         self.assertEqual(rate_to_tax_code("0.08"), "T08")
         self.assertIsNone(rate_to_tax_code("5%"))
+        self.assertEqual(rate_to_tax_code("8%(軽減)"), "T08")
+        self.assertEqual(rate_to_tax_code("軽減8%"), "T08")
+        self.assertEqual(rate_to_tax_code("8%※"), "T08")
 
 
 class PartnerTests(unittest.TestCase):
@@ -189,6 +198,14 @@ class HandwritingAndCrossChecks(unittest.TestCase):
         c.lines[1]["amount"] = 163000
         self.assertIn("TEXT_LAYER_DISAGREES", codes(check_text_layer(c, layer)))
 
+    def test_text_layer_needs_whole_tokens(self):
+        c = build_candidate(transcription(invoice_number="YM-2026-01"))
+        c.lines[2]["amount"] = 15000  # only exists as part of 150,000
+        layer = "YM-2026-0107 150,000 136,000 18,000 304,000 334,400 対象304,000"
+        found = {i.message.split()[0] for i in check_text_layer(c, layer)}
+        self.assertIn("invoice", found)
+        self.assertIn("line", found)
+
     def test_second_model_disagreement(self):
         a = build_candidate(transcription())
         b = build_candidate(transcription(total_printed="384,400"))
@@ -203,8 +220,30 @@ class HandwritingAndCrossChecks(unittest.TestCase):
     def test_second_model_blank_field_is_not_a_conflict(self):
         issues = check_second_opinion(build_candidate(transcription()),
                                       build_candidate(transcription(issue_date_printed=None)), "m2")
-        self.assertEqual(codes(issues), set())
-        self.assertIn("SECOND_READ_PARTIAL", codes(issues, "INFO"))
+        # a field only one model could read is confirmed by a person
+        self.assertIn("SECOND_READ_PARTIAL", codes(issues))
+        self.assertNotIn("MODELS_DISAGREE", codes(issues))
+
+    def test_models_read_handwriting_differently(self):
+        mark = lambda field: [{"text": "x", "near": "y", "kind": "field_correction",
+                               "affected_field": field, "proposed_value": "z"}]
+        a = build_candidate(transcription(handwritten_marks=mark("bank_account")))
+        b = build_candidate(transcription(handwritten_marks=mark("due_date")))
+        self.assertIn("MODELS_DISAGREE", codes(check_second_opinion(a, b, "m2")))
+
+
+class AddresseeAndBankTests(unittest.TestCase):
+    def test_addressee(self):
+        ok = build_candidate(transcription(addressee="株式会社サンプル商事 経理部"))
+        other = build_candidate(transcription(addressee="株式会社ほかの商事"))
+        self.assertEqual(check_addressee(ok, "サンプル商事"), [])
+        self.assertIn("NOT_ADDRESSED_TO_US", codes(check_addressee(other, "サンプル商事")))
+        self.assertIn("ADDRESSEE_UNREAD", codes(check_addressee(build_candidate(transcription()), "サンプル商事")))
+
+    def test_bank_change_blocks(self):
+        c = build_candidate(transcription(bank_account_printed="架空銀行 丸の内支店 普通 7654321"))
+        self.assertIn("BANK_CHANGED", codes(check_bank(c, "架空銀行 丸の内支店 普通 1234567", "invoice_01.pdf")))
+        self.assertEqual(codes(check_bank(c, "架空銀行 丸の内支店 普通 7654321", "x")), set())
 
 
 class ApiPreviewTests(unittest.TestCase):

@@ -118,7 +118,11 @@ def call_vision_json(
             if "error" in response:
                 raise LLMError(str(response["error"])[:300])
             message = response["choices"][0]["message"]["content"]
+            if not isinstance(message, str):
+                raise LLMError(f"empty response content: {message!r}")
             data = _parse_json_content(message)
+            if not isinstance(data.get("lines"), list) or not isinstance(data.get("tax_lines"), list)                     or not all(isinstance(x, dict) for x in data["lines"] + data["tax_lines"]):
+                raise LLMError("response does not match the schema (lines/tax_lines)")
             usage = response.get("usage", {}) or {}
             seconds = round(time.time() - started, 2)
             config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -152,7 +156,8 @@ def call_vision_json(
             last_error = LLMError(f"HTTP {exc.code}: {detail}")
             if exc.code in (400, 401, 402, 403):
                 break  # not retryable
-        except (urllib.error.URLError, TimeoutError, LLMError, json.JSONDecodeError, KeyError) as exc:
+        except (urllib.error.URLError, TimeoutError, LLMError, json.JSONDecodeError,
+                KeyError, IndexError, TypeError, AttributeError) as exc:
             last_error = exc
         time.sleep(2 ** attempt)
     raise LLMError(f"{model} failed after retries: {last_error}")

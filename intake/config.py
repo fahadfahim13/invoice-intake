@@ -44,7 +44,10 @@ DB_PATH = STATE_DIR / "intake.sqlite3"
 PAGES_DIR = STATE_DIR / "pages"
 INVOICE_DIR = Path(os.environ.get("INVOICE_DIR", ROOT / "samples" / "invoices"))
 
+# Our own company: every invoice must be addressed to it.
+CUSTOMER_NAME = os.environ.get("CUSTOMER_NAME", "サンプル商事")
+
 REVIEW_PORT = int(os.environ.get("REVIEW_PORT", "8765"))
 
 # Bump when the prompt or schema changes: it is part of the cache key.
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"

@@ -8,10 +8,11 @@ from typing import Optional
 from . import api_client, config, store
 from .extract import Candidate, build_candidate, load_document, transcribe
 from .llm import LLMError
+from .normalize import normalize_reg_no
 from .partners import match_partner
 from .validate import (
     INFO, REVIEW, TAX_RATES, Issue, build_payload, check_arithmetic, check_completeness,
-    check_dates, check_handwriting, check_partner, check_second_opinion, check_tax_rules,
+    check_addressee, check_bank, check_dates, check_handwriting, check_partner, check_second_opinion, check_tax_rules,
     check_text_layer,
 )
 
@@ -51,6 +52,60 @@ def check_duplicates(conn, doc_id: int, partner_code: Optional[str], c: Candidat
     return None, issues
 
 
+def duplicate_problems(conn, doc_id: int, payload: dict) -> list:
+    """Duplicate checks on an edited payload, for the approve path. A reviewer may have
+    picked a partner or retyped the invoice number, so the pipeline's earlier check is stale."""
+    problems = []
+    partner, number = payload.get("partner_code"), payload.get("invoice_number")
+    if not partner or not number:
+        return problems
+    for r in api_client.invoices():
+        if r["partner_code"] == partner and r["invoice_number"] == number:
+            problems.append(f"{partner} / {number} is already registered as {r['accounting_id']}")
+        elif (r["partner_code"] == partner and r["total_amount"] == payload.get("total_amount")
+              and r["issue_date"] == payload.get("issue_date")):
+            problems.append(f"possible duplicate of {r['accounting_id']} ({r['invoice_number']}): "
+                            "same supplier, total and issue date")
+    twin = store.find_same_invoice(conn, partner, number, doc_id)
+    if twin:
+        problems.append(f"same supplier + invoice number as {twin['filename']} ({twin['status']})")
+    return problems
+
+
+def partner_problems(doc: dict, payload: dict, master: list) -> list:
+    """The partner a reviewer picks must carry the 登録番号 printed on the invoice."""
+    printed = normalize_reg_no((doc.get("partner_match") or {}).get("printed_reg_no"))
+    chosen = next((p for p in master if p["partner_code"] == payload.get("partner_code")), None)
+    if chosen is None:
+        return []  # preview_api_checks reports "not in master"
+    if printed and chosen.get("registration_no") != printed:
+        return [f"{chosen['partner_code']} {chosen['name']} has registration no "
+                f"{chosen.get('registration_no')}, but the invoice prints {printed}: "
+                "this would book the invoice to a different company"]
+    if not printed:
+        return ["no registration number was read from the invoice; confirm the supplier by eye"]
+    return []
+
+
+def reconcile(conn, log=print) -> int:
+    """The accounting system is the source of truth. A REGISTERED row whose entry is no
+    longer in the API (e.g. the in-memory mock was restarted) goes back to review."""
+    live = {(r["partner_code"], r["invoice_number"]) for r in api_client.invoices()}
+    moved = 0
+    for d in store.all_documents(conn):
+        if d["status"] == "REGISTERED" and (d["partner_code"], d["invoice_number"]) not in live:
+            issues = [i for i in d.get("issues") or [] if i["code"] != "NOT_IN_ACCOUNTING"]
+            issues.append(Issue("NOT_IN_ACCOUNTING", REVIEW,
+                                f"was registered as {d['accounting_id']}, but the accounting system "
+                                "no longer has it. Check before registering again").to_dict())
+            store.update(conn, d["id"], {"status": "NEEDS_REVIEW", "issues": issues, "accounting_id": None})
+            store.audit(conn, d["id"], "system", "reconcile_missing", {"was": d["accounting_id"]})
+            moved += 1
+    if moved:
+        log(f"Reconcile: {moved} entr{'y' if moved == 1 else 'ies'} missing from the accounting system, back to review")
+    return moved
+
+
 def process_file(conn, path: Path, master: list, registered: set, log=print) -> dict:
     doc = load_document(path)
     existing = store.by_sha(conn, doc.sha256)
@@ -62,15 +117,15 @@ def process_file(conn, path: Path, master: list, registered: set, log=print) -> 
     try:
         primary = transcribe(doc, config.PRIMARY_MODEL)
         second = transcribe(doc, config.SECOND_MODEL) if config.SECOND_MODEL else None
-    except LLMError as exc:
+        c = build_candidate(primary.data)
+        c2 = build_candidate(second.data) if second else None
+    except (LLMError, AttributeError, TypeError, KeyError, ValueError) as exc:
         store.update(conn, doc_id, {"status": "FAILED",
                                     "issues": [Issue("LLM_FAILED", REVIEW, str(exc)).to_dict()]})
         store.audit(conn, doc_id, "system", "llm_failed", {"error": str(exc)})
         log(f"  {path.name}: FAILED ({exc})")
         return store.get(conn, doc_id)
 
-    c = build_candidate(primary.data)
-    c2 = build_candidate(second.data) if second else None
     match = match_partner(master, c.supplier_name, c.supplier_registration_no)
 
     issues = []
@@ -78,6 +133,9 @@ def process_file(conn, path: Path, master: list, registered: set, log=print) -> 
     issues += check_arithmetic(c)
     issues += check_tax_rules(c)
     issues += check_dates(c)
+    issues += check_addressee(c, config.CUSTOMER_NAME)
+    previous = store.previous_for_partner(conn, match.partner_code, doc_id)
+    issues += check_bank(c, previous[0] if previous else None, previous[1] if previous else None)
     issues += check_partner(match)
     issues += check_handwriting(c)
     issues += check_text_layer(c, doc.text_layer)
@@ -96,6 +154,7 @@ def process_file(conn, path: Path, master: list, registered: set, log=print) -> 
                           "printed_reg_no": c.supplier_registration_no},
         "invoice_number": c.invoice_number,
         "total": c.total,
+        "bank_account": c.bank_account,
         "transcription": primary.data,
         "second_transcription": second.data if second else None,
         "payload": payload,
@@ -138,7 +197,7 @@ def register(conn, doc_id: int, payload: dict, actor: str) -> dict:
         store.update(conn, doc_id, {"status": "REGISTERED", "api_response": body,
                                     "accounting_id": body["data"]["accounting_id"],
                                     "payload": payload, "issues": issues})
-    elif body.get("error", {}).get("code") == "DUPLICATE_INVOICE":
+    elif body.get("error", {}).get("code") == "DUPLICATE_INVOICE" and actor == "system":
         issues.append(Issue("DUPLICATE_REGISTERED", INFO, body["error"]["message"]).to_dict())
         store.update(conn, doc_id, {"status": "DUPLICATE", "api_response": body, "issues": issues})
     else:
@@ -179,6 +238,7 @@ def preview_api_checks(payload: dict, master_codes: set) -> list:
 
 def run_batch(conn, folder: Path, log=print) -> list:
     master = api_client.partners()
+    reconcile(conn, log=log)
     registered = _registered_keys()
     files = sorted(p for p in folder.iterdir() if p.suffix.lower() in SUPPORTED)
     log(f"Processing {len(files)} file(s) from {folder}  "

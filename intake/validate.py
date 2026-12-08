@@ -51,6 +51,7 @@ def check_completeness(c: Candidate, transcription: dict) -> list:
         "due_date": c.due_date,
         "subtotal": c.subtotal,
         "total": c.total,
+        "tax_amount": c.tax_amount,
     }
     for name, value in required.items():
         if value in (None, ""):
@@ -148,6 +149,29 @@ def check_tax_rules(c: Candidate) -> list:
     return issues
 
 
+def check_addressee(c: Candidate, customer_name: str) -> list:
+    """An invoice addressed to another company (misdirected mail, or a group company)
+    must not be booked as ours."""
+    if not c.addressee:
+        return [Issue("ADDRESSEE_UNREAD", REVIEW, "could not read who the invoice is addressed to (御中)")]
+    if unicodedata.normalize("NFKC", customer_name) not in unicodedata.normalize("NFKC", c.addressee):
+        return [Issue("NOT_ADDRESSED_TO_US", REVIEW,
+                      f"invoice is addressed to '{c.addressee}', not {customer_name}")]
+    return []
+
+
+def check_bank(c: Candidate, previous_bank: Optional[str], previous_file: Optional[str]) -> list:
+    """Bank-detail changes are the classic invoice-fraud signal. The accounting API does
+    not take bank details, but payments are made from them, so a change is shown."""
+    if not c.bank_account:
+        return [Issue("BANK_UNREAD", INFO, "no お振込先 line was read")]
+    if previous_bank and _digits(previous_bank) != _digits(c.bank_account):
+        return [Issue("BANK_CHANGED", REVIEW,
+                      f"お振込先 '{c.bank_account}' differs from this supplier's previous invoice "
+                      f"{previous_file} ('{previous_bank}'). Confirm by phone with a known contact")]
+    return []
+
+
 def check_dates(c: Candidate) -> list:
     issues = []
     if c.issue_date and c.due_date and c.due_date < c.issue_date:
@@ -194,8 +218,13 @@ def check_text_layer(c: Candidate, text_layer: str) -> list:
     if not text_layer:
         return []
     issues = []
-    flat = unicodedata.normalize("NFKC", text_layer).replace(",", "")
-    if c.invoice_number and c.invoice_number not in unicodedata.normalize("NFKC", text_layer):
+    layer = unicodedata.normalize("NFKC", text_layer)
+    flat = layer.replace(",", "")
+
+    def has_token(value: str, haystack: str) -> bool:
+        return re.search(r"(?<![0-9A-Za-z-])" + re.escape(value) + r"(?![0-9A-Za-z-])", haystack) is not None
+
+    if c.invoice_number and not has_token(c.invoice_number, layer):
         issues.append(Issue("TEXT_LAYER_DISAGREES", REVIEW,
                             f"invoice number {c.invoice_number!r} is not in the PDF text layer", "invoice_number"))
     numbers = [("subtotal", c.subtotal), ("total", c.total)]
@@ -203,7 +232,7 @@ def check_text_layer(c: Candidate, text_layer: str) -> list:
     for label, value in numbers:
         if value is None:
             continue
-        if str(abs(value)) not in flat:
+        if not has_token(str(abs(value)), flat):
             issues.append(Issue("TEXT_LAYER_DISAGREES", REVIEW,
                                 f"{label} {_fmt(value)} does not appear in the PDF text layer", "lines"))
     return issues
@@ -217,8 +246,9 @@ def check_second_opinion(primary: Candidate, second: Optional[Candidate], second
     # A second reading with no lines or no total is a failed call, not evidence. The
     # deterministic checks above still guard the entry; we just say the check was skipped.
     if not second.lines or second.total is None:
-        return [Issue("SECOND_READ_UNUSABLE", INFO,
-                      f"{second_model} returned an incomplete reading; cross-check skipped")]
+        return [Issue("SECOND_READ_UNUSABLE", REVIEW,
+                      f"{second_model} returned an incomplete reading, so nothing was "
+                      "confirmed by a second reader")]
     issues = []
     pairs = {
         "invoice_number": (primary.invoice_number, second.invoice_number),
@@ -231,8 +261,10 @@ def check_second_opinion(primary: Candidate, second: Optional[Candidate], second
     }
     not_read = [name for name, (a, b) in pairs.items() if b is None and a is not None]
     if not_read:
-        issues.append(Issue("SECOND_READ_PARTIAL", INFO,
-                            f"{second_model} could not read: {', '.join(not_read)} (not compared)"))
+        # Not a conflict, but then that field rests on one model only: a person confirms it.
+        issues.append(Issue("SECOND_READ_PARTIAL", REVIEW,
+                            f"{second_model} could not read: {', '.join(not_read)}; "
+                            "these fields are confirmed by one model only"))
     for name, (a, b) in pairs.items():
         if b is not None and a != b:
             issues.append(Issue("MODELS_DISAGREE", REVIEW,
@@ -250,6 +282,12 @@ def check_second_opinion(primary: Candidate, second: Optional[Candidate], second
     # review only when it names a correction the primary did not see.
     def corrections(c):
         return [m for m in c.handwritten_marks if m.get("kind") == "field_correction"]
+    p_fields = {m.get("affected_field") for m in corrections(primary)}
+    s_fields = {m.get("affected_field") for m in corrections(second)}
+    if p_fields and s_fields and p_fields != s_fields:
+        issues.append(Issue("MODELS_DISAGREE", REVIEW,
+                            "the models read the handwriting differently: primary says it changes "
+                            f"{sorted(p_fields)}, {second_model} says {sorted(s_fields)}. Read it on the image"))
     if corrections(second) and not corrections(primary):
         issues.append(Issue("MODELS_DISAGREE", REVIEW,
                             f"{second_model} saw a handwritten correction the primary model did not: "

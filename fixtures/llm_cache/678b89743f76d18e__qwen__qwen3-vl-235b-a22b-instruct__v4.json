@@ -1,0 +1,70 @@
+{
+  "model": "qwen/qwen3-vl-235b-a22b-instruct",
+  "resolved_model": "qwen/qwen3-vl-235b-a22b-instruct",
+  "prompt_version": "v4",
+  "file_sha256": "678b89743f76d18ee21a2d6c046419411d2b10013ad1c2bf7abf211ecf57b310",
+  "usage": {
+    "prompt_tokens": 2699,
+    "completion_tokens": 416,
+    "total_tokens": 3115,
+    "cost": 0.00130087,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 512,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00130087,
+      "upstream_inference_prompt_cost": 0.00051047,
+      "upstream_inference_completions_cost": 0.0007904
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 9.92,
+  "data": {
+    "is_invoice": true,
+    "addressee": "株式会社サンプル商事 経理部 御中",
+    "bank_account_printed": "架空銀行 丸の内支店 普通 1234567",
+    "supplier_name": "新星ロジスティクス株式会社",
+    "supplier_registration_no": "T9090009000909",
+    "invoice_number": "SSL-2026-0203",
+    "issue_date_printed": "2026年2月3日",
+    "due_date_printed": "2026年3月31日",
+    "header_total_printed": "214,280",
+    "subtotal_printed": "194,800",
+    "total_printed": "214,280",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "194,800",
+        "tax_printed": "19,480"
+      }
+    ],
+    "lines": [
+      {
+        "description": "倉庫保管料 (1月分)",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": null,
+        "amount_printed": "120,000"
+      },
+      {
+        "description": "入出庫作業",
+        "quantity_printed": "340",
+        "unit": "件",
+        "unit_price_printed": "220",
+        "tax_rate_printed": null,
+        "amount_printed": "74,800"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

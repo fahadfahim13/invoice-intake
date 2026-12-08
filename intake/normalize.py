@@ -25,6 +25,17 @@ _DATE_PATTERNS = [
 ]
 
 
+# One printed amount, nothing else. A leading △/▲/- is a minus (値引き). A trailing "-"
+# is the Japanese "no more digits" mark (¥184,800-) and is NOT a minus. Digits must be
+# grouped in threes when commas are used, and yen has no decimals, so "1.000",
+# "12,34" and "12.5" are refused.
+_AMOUNT = re.compile(
+    r"(?P<sign>[△▲\-−])?\s*[¥]?\s*"
+    r"(?P<digits>\d{1,3}(?:,\d{3})+|\d+)"
+    r"\s*円?\s*-?"
+)
+
+
 def _nfkc(text: str) -> str:
     return unicodedata.normalize("NFKC", text or "")
 
@@ -63,28 +74,24 @@ def parse_amount(raw) -> Optional[int]:
     if isinstance(raw, float):
         return int(raw) if raw.is_integer() else None
     text = _nfkc(str(raw)).strip()
-    if not text:
+    match = _AMOUNT.fullmatch(text)
+    if not match:
+        # Anything unusual ("184,800円(税込)", "1,250 x 2") is not guessed at: None means
+        # the field goes to a person.
         return None
-    negative = any(mark in text for mark in ("△", "▲", "-", "−", "("))
-    digits = re.sub(r"[^\d.]", "", text)
-    if not digits or digits.count(".") > 1:
-        return None
-    if "." in digits:
-        value = float(digits)
-        if not value.is_integer():
-            return None
-        number = int(value)
-    else:
-        number = int(digits)
-    return -number if negative else number
+    number = int(match.group("digits").replace(",", ""))
+    return -number if match.group("sign") else number
 
 
 def rate_to_tax_code(rate) -> Optional[str]:
     """10 / '10%' / 0.1 -> T10, 8 / '8%' / 0.08 -> T08 (reduced rate)."""
     if rate is None:
         return None
-    text = _nfkc(str(rate)).replace("%", "").replace("％", "").strip()
-    if text.startswith("※") or text == "軽":
+    text = _nfkc(str(rate))
+    for noise in ("%", "※", "軽減税率", "軽減", "(", ")", "対象", "税率"):
+        text = text.replace(noise, "")
+    text = text.strip()
+    if text in ("軽", "*"):
         return "T08"
     try:
         value = float(text)

@@ -24,7 +24,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Invoice intake: read, verify, register.")
     parser.add_argument("--folder", help="folder with invoice files (default samples/invoices)")
     parser.add_argument("--mode", choices=["auto", "live", "replay"], help="LLM mode (default auto)")
-    parser.add_argument("--reset", action="store_true", help="start over: clear local state and the accounting API")
+    parser.add_argument("--reset", action="store_true", help="start over: clear local state and the LOCAL MOCK accounting API (refused for any other URL)")
     parser.add_argument("--no-ui", action="store_true", help="do not start the review screen")
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
     args = parser.parse_args()
@@ -58,8 +58,18 @@ def main() -> int:
             return 1
 
     if args.reset:
+        if not any(h in config.ACCOUNTING_API_URL for h in ("localhost", "127.0.0.1")):
+            print("--reset deletes every invoice in the accounting system; it only runs "
+                  "against the local mock.", file=sys.stderr)
+            return 1
         api_client.reset()
-        shutil.rmtree(config.STATE_DIR, ignore_errors=True)
+        if config.STATE_DIR.exists():
+            try:
+                shutil.rmtree(config.STATE_DIR)
+            except OSError as exc:
+                print(f"Could not remove {config.STATE_DIR} ({exc}). Is another run.py "
+                      "(review screen) still open? Stop it and retry.", file=sys.stderr)
+                return 1
         print("Reset: accounting API emptied, local state removed")
 
     conn = store.connect()

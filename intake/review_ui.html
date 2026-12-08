@@ -68,6 +68,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const yen = n => n == null ? "—" : "¥" + Number(n).toLocaleString();
 let partners = [], current = null;
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "X-Intake": "1"}, body: JSON.stringify(body)})
+  .then(async r => ({status: r.status, body: await r.json().catch(() => ({error: "no response"}))}));
+const jst = iso => iso ? new Date(iso).toLocaleString("ja-JP", {timeZone: "Asia/Tokyo"}) + " JST" : "";
 $("#reviewer").value = localStorage.getItem("reviewer") || "";
 $("#reviewer").onchange = e => localStorage.setItem("reviewer", e.target.value);
 
@@ -92,10 +95,10 @@ async function loadList(selectId) {
 function lineRow(l, i) {
   return `<tr data-i="${i}">
     <td><input data-k="description" value="${esc(l.description)}"></td>
-    <td style="width:60px"><input class="num" data-k="quantity" value="${l.quantity ?? ""}"></td>
+    <td style="width:60px"><input class="num" data-k="quantity" value="${esc(l.quantity)}"></td>
     <td style="width:50px"><input data-k="unit" value="${esc(l.unit)}"></td>
-    <td style="width:80px"><input class="num" data-k="unit_price" value="${l.unit_price ?? ""}"></td>
-    <td style="width:90px"><input class="num" data-k="amount" value="${l.amount ?? ""}"></td>
+    <td style="width:80px"><input class="num" data-k="unit_price" value="${esc(l.unit_price)}"></td>
+    <td style="width:90px"><input class="num" data-k="amount" value="${esc(l.amount)}"></td>
     <td style="width:70px"><select data-k="tax_code">${["T10","T08"].map(c => `<option ${l.tax_code === c ? "selected" : ""}>${c}</option>`).join("")}</select></td>
     <td><button class="danger" data-del="${i}" title="remove line">×</button></td></tr>`;
 }
@@ -109,19 +112,22 @@ async function openDoc(id) {
   const pm = d.partner_match || {};
   const pages = Array.from({length: d.page_count}, (_, i) => `<img src="/pages/${d.id}/${i}.png" alt="page ${i + 1}">`).join("");
   const issues = (d.issues || []).map(i => `<div class="issue ${i.severity}"><code>${i.code}</code>${esc(i.message)}</div>`).join("") || `<div class="small">No issues.</div>`;
-  const marks = ((d.transcription || {}).handwritten_marks || []).map(m => `<div class="issue INFO">✍ “${esc(m.text)}” near ${esc(m.near)} → ${esc(m.kind)}${m.affected_field !== "none" ? `, changes <b>${esc(m.affected_field)}</b> to ${esc(m.proposed_value)}` : ""}</div>`).join("");
+  const markHtml = (who, t) => ((t || {}).handwritten_marks || []).map(m => `<div class="issue INFO">✍ <b>${who}</b> reads “${esc(m.text)}” near ${esc(m.near)} → ${esc(m.kind)}${m.affected_field !== "none" ? `, changes <b>${esc(m.affected_field)}</b> to ${esc(m.proposed_value)}` : ""}</div>`).join("");
+  const marks = markHtml("model A", d.transcription) + markHtml("model B", d.second_transcription);
+  const bank = (d.transcription || {}).bank_account_printed;
   $("#detail").innerHTML = `
     <div id="pages">${pages}</div>
     <div id="form">
       <h2>${esc(d.filename)} <span class="badge ${d.status}">${d.status}</span> ${d.accounting_id ? `<span class="small">${d.accounting_id}</span>` : ""}</h2>
       <h3>Why it is here</h3>${issues}${marks}
       <h3>Supplier</h3>
+      <div class="small">Addressed to: ${esc((d.transcription || {}).addressee)} · お振込先: ${esc(bank)}</div>
       <div class="small">Printed: ${esc(pm.printed_name)} · ${esc(pm.printed_reg_no)} — match: <b>${esc(pm.method)}</b></div>
       <div class="grid" style="margin-top:6px">
         <label>Partner</label><select id="f_partner_code"><option value="">— not in master —</option>${partners.map(x => `<option value="${x.partner_code}" ${p.partner_code === x.partner_code ? "selected" : ""}>${x.partner_code} ${esc(x.name)} (${x.registration_no})</option>`).join("")}</select>
         <label>Invoice no.</label><input id="f_invoice_number" value="${esc(p.invoice_number)}">
-        <label>Issue date</label><input id="f_issue_date" value="${esc(p.issue_date)}" placeholder="YYYY-MM-DD">
-        <label>Due date</label><input id="f_due_date" value="${esc(p.due_date)}" placeholder="YYYY-MM-DD">
+        <label>Issue date</label><input id="f_issue_date" type="date" value="${esc(p.issue_date)}">
+        <label>Due date</label><input id="f_due_date" type="date" value="${esc(p.due_date)}">
       </div>
       <h3>Lines</h3>
       <table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Unit price</th><th>Amount</th><th>Tax</th><th></th></tr></thead>
@@ -129,11 +135,11 @@ async function openDoc(id) {
       <button id="addLine" style="margin-top:6px">+ line</button>
       <h3>Totals (as printed)</h3>
       <div class="grid">
-        <label>Subtotal</label><input class="num" id="f_subtotal" value="${p.subtotal ?? ""}">
-        <label>Tax</label><input class="num" id="f_tax_amount" value="${p.tax_amount ?? ""}">
-        <label>Total</label><input class="num" id="f_total_amount" value="${p.total_amount ?? ""}">
+        <label>Subtotal</label><input class="num" id="f_subtotal" value="${esc(p.subtotal)}">
+        <label>Tax</label><input class="num" id="f_tax_amount" value="${esc(p.tax_amount)}">
+        <label>Total</label><input class="num" id="f_total_amount" value="${esc(p.total_amount)}">
       </div>
-      <div id="preview"></div>
+      <div id="preview"></div><div id="result"></div>
       <div class="grid" style="margin-top:10px"><label>Note</label><input id="f_note" placeholder="e.g. supplier confirmed new due date by phone"></div>
       <div class="actions">
         <button id="check">Check against accounting rules</button>
@@ -141,7 +147,7 @@ async function openDoc(id) {
         <button class="danger" id="reject" ${editable ? "" : "disabled"}>Reject</button>
       </div>
       <h3>Audit trail</h3>
-      <div class="audit">${(d.audit || []).map(a => `<div>${esc(a.at)} · <b>${esc(a.actor)}</b> · ${esc(a.action)}</div>`).join("")}</div>
+      <div class="audit">${(d.audit || []).map(a => `<div>${esc(jst(a.at))} · <b>${esc(a.actor)}</b> · ${esc(a.action)}${a.detail && (a.detail.changes || a.detail.reason || a.detail.note) ? `<br><code>${esc(JSON.stringify({changes: a.detail.changes, note: a.detail.note, reason: a.detail.reason, overridden: a.detail.overridden_warnings}))}</code>` : ""}</div>`).join("")}</div>
     </div>`;
   showPreview(d.api_preview);
   $("#lines").onclick = e => { if (e.target.dataset.del !== undefined) { e.target.closest("tr").remove(); } };
@@ -162,29 +168,47 @@ function collect() {
     issue_date: $("#f_issue_date").value.trim(), due_date: $("#f_due_date").value.trim(), currency: "JPY",
     lines, subtotal: num($("#f_subtotal").value), tax_amount: num($("#f_tax_amount").value), total_amount: num($("#f_total_amount").value)};
 }
-function showPreview(problems) {
-  $("#preview").innerHTML = problems.length
-    ? `<div class="preview bad">The accounting system will refuse this as it stands:<br>• ${problems.map(esc).join("<br>• ")}</div>`
+function showPreview(problems, warnings) {
+  warnings = warnings || [];
+  let html = problems.length
+    ? `<div class="preview bad">The accounting system will refuse this as it stands:<br>• ${problems.map(esc).join("<br>• ")}<br><i>Do not change the supplier's printed figures to make it pass: if the invoice itself is wrong, ask the supplier for a corrected invoice and reject this one.</i></div>`
     : `<div class="preview ok">Passes the accounting system's checks.</div>`;
+  if (warnings.length) html += `<div class="preview bad">Warning – needs a note to approve:<br>• ${warnings.map(esc).join("<br>• ")}</div>`;
+  $("#preview").innerHTML = html;
 }
+function banner(ok, text) { $("#result").innerHTML = `<div class="preview ${ok ? "ok" : "bad"}">${esc(text)}</div>`; }
 async function check() {
-  const r = await (await fetch(`/api/documents/${current.id}/check`, {method:"POST", body: JSON.stringify({payload: collect()})})).json();
-  showPreview(r.problems);
+  const r = await post(`/api/documents/${current.id}/check`, {payload: collect()});
+  if (r.status !== 200) return banner(false, r.body.error);
+  showPreview(r.body.problems, r.body.warnings);
 }
 async function approve() {
   const reviewer = $("#reviewer").value.trim();
-  if (!reviewer) { alert("Enter your name (top right) first – it goes into the audit trail."); return; }
+  if (!reviewer) return banner(false, "Enter your name (top right) first – it goes into the audit trail.");
   const open = (current.issues || []).filter(i => i.severity === "REVIEW");
   if (open.length && !confirm(`You are approving with ${open.length} open issue(s):\n- ` + open.map(i => i.code).join("\n- ") + "\n\nRegister?")) return;
-  const r = await (await fetch(`/api/documents/${current.id}/approve`, {method:"POST", body: JSON.stringify({payload: collect(), reviewer, note: $("#f_note").value})})).json();
+  const body = {payload: collect(), reviewer, note: $("#f_note").value};
+  let r = await post(`/api/documents/${current.id}/approve`, body);
+  if (r.status === 409 && r.body.warnings) {
+    showPreview([], r.body.warnings);
+    if (!body.note.trim()) return banner(false, "Not registered. Read the warnings, write a note explaining why it is safe, then approve again.");
+    if (!confirm("Register despite:\n- " + r.body.warnings.join("\n- "))) return;
+    r = await post(`/api/documents/${current.id}/approve`, {...body, confirm_warnings: true});
+  }
+  if (r.status !== 200) return banner(false, "Not registered: " + (r.body.error || r.status));
   await loadList(current.id);
+  banner(r.body.status === "REGISTERED", r.body.status === "REGISTERED"
+    ? `Registered as ${r.body.accounting_id}.` : "The accounting system refused it – see the reasons above.");
 }
 async function reject() {
-  const reviewer = $("#reviewer").value.trim() || "reviewer";
+  const reviewer = $("#reviewer").value.trim();
+  if (!reviewer) return banner(false, "Enter your name (top right) first.");
   const reason = prompt("Reason for rejecting (goes into the audit trail):");
-  if (reason === null) return;
-  await fetch(`/api/documents/${current.id}/reject`, {method:"POST", body: JSON.stringify({reviewer, reason})});
+  if (!reason) return;
+  const r = await post(`/api/documents/${current.id}/reject`, {reviewer, reason});
+  if (r.status !== 200) return banner(false, r.body.error);
   await loadList(current.id);
+  banner(true, "Rejected.");
 }
 (async () => { partners = await (await fetch("/api/partners")).json(); loadList(); })();
 </script>

@@ -25,13 +25,15 @@ SCHEMA = {
     "type": "object",
     "additionalProperties": False,
     "required": [
-        "is_invoice", "supplier_name", "supplier_registration_no", "invoice_number",
+        "is_invoice", "addressee", "bank_account_printed", "supplier_name", "supplier_registration_no", "invoice_number",
         "issue_date_printed", "due_date_printed", "header_total_printed",
         "subtotal_printed", "total_printed", "tax_lines", "lines",
         "handwritten_marks", "unreadable_fields",
     ],
     "properties": {
         "is_invoice": {"type": "boolean"},
+        "addressee": _STR,
+        "bank_account_printed": _STR,
         "supplier_name": _STR,
         "supplier_registration_no": _STR,
         "invoice_number": _STR,
@@ -110,6 +112,9 @@ Rules:
 - Copy dates exactly as printed, including Japanese era dates (e.g. "令和8年2月5日").
 - supplier = the ISSUER of the invoice (usually top-right with 登録番号), NOT the
   addressee marked 御中 (株式会社サンプル商事 is the customer, never the supplier).
+- addressee = the company the invoice is addressed to (the name before 御中), as printed.
+- bank_account_printed = the printed お振込先 line (bank, branch, account type and number),
+  exactly as printed, ignoring any handwriting on it.
 - supplier_registration_no = the 登録番号 printed near the supplier (T + 13 digits).
 - header_total_printed = the boxed 御請求金額 near the top. total_printed = the 合計 row.
 - tax_lines = one entry per 消費税 row: rate (e.g. "10%"), the 対象 base, and the tax.
@@ -138,6 +143,8 @@ class LoadedDocument:
 @dataclass
 class Candidate:
     """Accounting-ready values derived in code from a transcription."""
+    addressee: Optional[str] = None
+    bank_account: Optional[str] = None
     supplier_name: Optional[str] = None
     supplier_registration_no: Optional[str] = None
     invoice_number: Optional[str] = None
@@ -202,6 +209,8 @@ def transcribe(doc: LoadedDocument, model: str) -> llm.LLMResult:
 def build_candidate(t: dict) -> Candidate:
     """Interpret a transcription with deterministic code."""
     c = Candidate()
+    c.addressee = t.get("addressee")
+    c.bank_account = t.get("bank_account_printed")
     c.supplier_name = t.get("supplier_name")
     c.supplier_registration_no = t.get("supplier_registration_no")
     c.invoice_number = (t.get("invoice_number") or "").strip() or None
