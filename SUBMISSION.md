@@ -3,7 +3,7 @@
 - Name: Fahim Hasnain Fahad
 - Submission date (YYYY-MM-DD): <!-- FILL IN -->
 - Hours actually spent: <!-- FILL IN -->
-- Repository / how to run it: <!-- repo URL -->  ·  `pip install -r requirements.txt && python run.py --reset` (no API key needed: recorded model responses are replayed; see README)
+- Repository / how to run it: <!-- repo URL -->  ·  `pip install -r requirements.txt && python run.py --reset` (no API key needed: recorded model responses are replayed; see README). Screenshots: `docs/screenshots/`
 
 ## 1. Understanding the request
 
@@ -42,6 +42,8 @@ because that is the incident the CEO mentioned.
 | How do invoices arrive, and in what volume? | Files in a folder; ~1,000 per month for the cost estimate, peaking at month-end. | Email/scan-folder ingestion is plumbing; the decision logic is the same. |
 | Should clean invoices be registered directly, or only prepared as drafts? | Registered directly. | The API has no draft state, and "something working" was the ask. The review screen and audit trail give the control. |
 | Are tax codes other than 10% / 8% possible (exempt, non-taxable)? | No, only T10/T08 (what the API offers). Anything else goes to review. | The API rejects other codes anyway. |
+| Can a supplier's bank details change from one invoice to the next? | Only with a phone confirmation. The bank line (お振込先) is read and a change against the supplier's previous invoice goes to review. | Changed bank details on a genuine-looking invoice is the most common invoice fraud, and the payment run, not the accounting entry, is where the money leaves. |
+| Are invoices always addressed to us? | They must be. One not addressed to サンプル商事 (御中) goes to review. | Misdirected mail or a group company's invoice must not be booked as ours. |
 | Does a "receipt" stamp (04: 受領 1/20 経理) matter? | It is information, not data. It does not block automation. | It does not change what is owed or when. |
 
 ## 3. Scoping decisions
@@ -61,12 +63,17 @@ In priority order (the order I built it):
    exist in the text layer; a second model from a different family must agree on number,
    dates, subtotal, tax, total and line amounts.
 3. **Duplicate protection:** exact (API + batch), near-duplicate, idempotent re-runs (file hash),
-   and a GET before POST.
+   a GET before POST, and a reconcile step that compares the local queue with the accounting
+   system on every run.
 4. **Registration** with each API refusal mapped back into the review queue, never retried with
    altered numbers.
-5. **Review screen**: invoice image beside the editable entry, the reasons, the handwritten
-   marks, a live "will the accounting system accept this?" check, approve/reject with
-   reviewer name, and an audit trail of every change.
+5. **Review screen**: invoice image beside the editable entry, the reasons, both models'
+   readings of any handwriting, a live "will the accounting system accept this?" check,
+   approve/reject with reviewer name and a reason, and an audit trail of every change.
+   **The human path is held to the same rules as the automatic one:** on approve, the
+   duplicate checks run again on the edited entry, the chosen supplier must carry the
+   登録番号 printed on the invoice, and any warning needs an explicit override with a note.
+   Only items waiting for review can be decided; a refused edit never locks an invoice.
 6. **Evaluation harness** with a labelled set of the 12 invoices, and tests (unit + end-to-end
    against the real mock API).
 
@@ -82,7 +89,8 @@ In priority order (the order I built it):
 - **Learning from reviewer corrections.** The audit trail records every change (the data needed
   for it), but closing the loop is a later step.
 - **Supplier-specific rules** (e.g. a supplier that always rounds up). Only worth it with more data.
-- **Bank-account checks** against the master. The master has no bank data; I only flag handwritten bank changes.
+- **Bank-account master.** The partner master has no bank data, so a bank change is detected
+  only against the supplier's previous invoice in this tool, not against a verified record.
 
 ## 4. Design and technology choices
 
@@ -95,8 +103,9 @@ In priority order (the order I built it):
                                 ▼
                  code: parse dates (incl. 令和), amounts (incl. △), tax codes
                                 ▼
-      checks: arithmetic · API tax rule · dates · supplier (T-no + name) · handwriting
-              · text layer · model A vs model B · duplicates (exact + near)
+      checks: arithmetic · API tax rule · dates · supplier (T-no + name) · addressed to us
+              · bank line unchanged · handwriting · text layer · model A vs model B
+              · duplicates (exact + near)
                                 ▼
         all pass ──► POST /invoices ──► REGISTERED  (refusal ─► review)
         duplicate ─► not posted
@@ -147,7 +156,9 @@ In priority order (the order I built it):
   the invoice must agree with itself (line math, sums, tax per code, header box).
 - Two different model families read every page; payee, amounts and dates must agree.
 - For text PDFs, the text layer must contain every number the model read.
-- A labelled set: I labelled all 12 invoices (header, every line, expected routing) and
+<!-- FAHIM: before sending, check eval/ground_truth.json against the 12 images yourself; the labels were drafted with AI reading the images. Then keep or reword the next bullet so it is literally true. -->
+- A labelled set: all 12 invoices (header, every line, expected routing), drafted with AI
+  reading the images and then checked by me against each image, field by field, and
   `eval/evaluate.py` scores each model field by field. Result on the samples: primary 12/12 on
   every field and every line; second model 12/12; routing 12/12; wrong registrations 0. The
   end-to-end test fails if any registered entry differs from the label.
@@ -163,8 +174,21 @@ across the bank-account line next to the due date. The primary model reported it
 date change to 3/15. If the system had applied handwritten corrections, it would have
 changed the payee's account number — the worst possible error. Because any handwritten
 correction blocks automation and the printed values are kept, the invoice went to review with
-the note shown next to the image. The lesson I designed for: models are good at *noticing*
-handwriting and unreliable at *interpreting* it.
+the note shown next to the image. The second model read the same mark as a due-date change to
+3/15; the system now raises that disagreement explicitly and shows both readings, so the
+reviewer is not anchored on the first one. The lesson I designed for: models are good at
+*noticing* handwriting and unreliable at *interpreting* it.
+
+**Where AI review changed the design.** I ran AI reviewers against my own build (a code
+reviewer, and a product-manager persona that drove the review screen through its API). The
+PM review reproduced the CEO's incident *through my review screen*: it pasted invoice 01's
+content onto another item with the number typed as `YM-2026-01O7` (letter O) and it was
+registered — every check ran in the batch, none on the human path. It also booked invoice 10
+to a different supplier by picking it from the list. I treated both as the most important
+findings of the project: the approve path now re-runs the duplicate and supplier checks,
+and each scenario is a regression test (`tests/test_review_server.py`). I did not accept
+every finding as-is: e.g. I kept invoices with a handwritten note in review rather than
+trying to "apply" the second model's reading.
 
 A second example from the evaluation: `qwen3-vl-30b` returned invoice 11's two lines in swapped
 order, and on another invoice labelled printed text (the bank-transfer line) as "handwriting".
@@ -195,15 +219,15 @@ only explicit *corrections* from the second model, so a noisy second reader cann
 | 11 | Registered | Reiwa dates 令和8年 converted in code |
 | 12 | Registered | △30,000 discount registered as a −30,000 line; totals recompute exactly |
 | 07 | Not posted (duplicate) | Re-scan of 01 (YM-2026-0107, P-1001), detected before the POST |
-| 08 | Review | Handwritten correction near due date / bank line; printed values kept until confirmed |
+| 08 | Review | Handwritten correction; model A reads it as a bank-account change, model B as due date → 3/15. Both readings shown; printed values kept until a person confirms with the supplier |
 | 09 | Review | Printed total ≠ subtotal + tax by ¥1; the API would answer AMOUNT_MISMATCH. Confirm with supplier, then register through the review screen |
 | 10 | Review | 新星ロジスティクス (T9090009000909) not in the partner master → PARTNER_NOT_FOUND. Register and vet the supplier first, then approve |
 
 ## 7. Cost, limits, and risk in production
 
-- **Cost per invoice** (and what makes it up): about **$0.0033** in model calls, measured on the
-  12 samples (primary $0.0016 + second opinion $0.0017; ~2.8k input tokens, mostly the page
-  image, ~0.6k output). The real cost is human time: a review item takes a person maybe 1–3
+- **Cost per invoice** (and what makes it up): about **$0.0035** in model calls, measured on the
+  12 samples ($0.043 for all 12; primary ~$0.0016 + second opinion ~$0.0019; ~3k input tokens,
+  mostly the page image, ~0.6k output). The real cost is human time: a review item takes a person maybe 1–3
   minutes against an estimated 3–5 minutes to type an invoice by hand (my assumption, not measured).
 - **Monthly cost at 1,000 invoices per month**: **~$3–5** in model calls (long multi-page
   invoices cost more). Hosting is a small VM or the existing office PC. If 25% go to review

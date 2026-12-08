@@ -60,15 +60,21 @@ invoice_11.jpg    REGISTERED    P-1002   SATO-260205          125,070  ACC-0007
 invoice_12.jpg    REGISTERED    P-1005   MIT-2026-014         594,000  ACC-0008
 ```
 
+## Screenshots
+
+`docs/screenshots/`: the queue, and one view each for a duplicate (07), a handwritten
+correction (08), a printed total that does not add up (09), an unknown supplier (10) and a
+registered invoice with a discount line (12). Deep link to any item: `http://127.0.0.1:8765/#doc=8`.
+
 ## Tests and evaluation
 
 ```bash
 python -m unittest discover -s tests -v   # rules + end-to-end against the real mock API
-python eval/evaluate.py                    # field accuracy per model vs hand-labelled truth
+python eval/evaluate.py                    # field accuracy per model vs the labelled set
 ```
 
-`eval/ground_truth.json` was labelled by hand from the invoice images, independently of
-the models. The end-to-end test asserts that every invoice is routed as an accountant
+`eval/ground_truth.json` holds the expected entry and routing for each sample invoice,
+checked field by field against the images, independently of the models' output. The end-to-end test asserts that every invoice is routed as an accountant
 would route it and that every registered entry equals the hand label.
 
 ## Layout

@@ -210,7 +210,11 @@ async function reject() {
   await loadList(current.id);
   banner(true, "Rejected.");
 }
-(async () => { partners = await (await fetch("/api/partners")).json(); loadList(); })();
+(async () => {
+  partners = await (await fetch("/api/partners")).json();
+  const m = location.hash.match(/doc=(\d+)/);  // deep link: /#doc=8
+  loadList(m ? +m[1] : undefined);
+})();
 </script>
 </body>
 </html>
