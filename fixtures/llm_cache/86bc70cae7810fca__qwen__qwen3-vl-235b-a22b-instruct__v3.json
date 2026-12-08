@@ -1,0 +1,76 @@
+{
+  "model": "qwen/qwen3-vl-235b-a22b-instruct",
+  "resolved_model": "qwen/qwen3-vl-235b-a22b-instruct",
+  "prompt_version": "v3",
+  "file_sha256": "86bc70cae7810fca47f86b8fe6da02889d4586dc653f10ad2d753e2dfe449f7d",
+  "usage": {
+    "prompt_tokens": 4670,
+    "completion_tokens": 433,
+    "total_tokens": 5103,
+    "cost": 0.0018034,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0018034,
+      "upstream_inference_prompt_cost": 0.0009807,
+      "upstream_inference_completions_cost": 0.0008227
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 22.81,
+  "data": {
+    "is_invoice": true,
+    "supplier_name": "株式会社山田製作所",
+    "supplier_registration_no": "T1010001000101",
+    "invoice_number": "YM-2026-0107",
+    "issue_date_printed": "2026年1月7日",
+    "due_date_printed": "2026年2月28日",
+    "header_total_printed": "334,400",
+    "subtotal_printed": "304,000",
+    "total_printed": "334,400",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "304,000",
+        "tax_printed": "30,400"
+      }
+    ],
+    "lines": [
+      {
+        "description": "精密部品A-100",
+        "quantity_printed": "120",
+        "unit": "個",
+        "unit_price_printed": "1,250",
+        "tax_rate_printed": null,
+        "amount_printed": "150,000"
+      },
+      {
+        "description": "精密部品B-220",
+        "quantity_printed": "40",
+        "unit": "個",
+        "unit_price_printed": "3,400",
+        "tax_rate_printed": null,
+        "amount_printed": "136,000"
+      },
+      {
+        "description": "梱包・輸送費",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": null,
+        "amount_printed": "18,000"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

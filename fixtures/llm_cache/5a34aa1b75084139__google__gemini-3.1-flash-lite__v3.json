@@ -1,0 +1,76 @@
+{
+  "model": "google/gemini-3.1-flash-lite",
+  "resolved_model": "google/gemini-3.1-flash-lite",
+  "prompt_version": "v3",
+  "file_sha256": "5a34aa1b75084139a294a6257bd646a8f55039de1b5c50f19138a663863f81af",
+  "usage": {
+    "prompt_tokens": 2515,
+    "completion_tokens": 481,
+    "total_tokens": 2996,
+    "cost": 0.00135025,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00135025,
+      "upstream_inference_prompt_cost": 0.00062875,
+      "upstream_inference_completions_cost": 0.0007215
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 7.81,
+  "data": {
+    "is_invoice": true,
+    "supplier_name": "みらいITソリューションズ株式会社",
+    "supplier_registration_no": "T5050005000505",
+    "invoice_number": "MIT-2026-011",
+    "issue_date_printed": "2026年1月20日",
+    "due_date_printed": "2026年2月28日",
+    "header_total_printed": "436,700",
+    "subtotal_printed": "397,000",
+    "total_printed": "436,700",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "397,000",
+        "tax_printed": "39,700"
+      }
+    ],
+    "lines": [
+      {
+        "description": "基幹システム保守(1月分)",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": null,
+        "amount_printed": "280,000"
+      },
+      {
+        "description": "障害対応(時間外)",
+        "quantity_printed": "6",
+        "unit": "時間",
+        "unit_price_printed": "12,000",
+        "tax_rate_printed": null,
+        "amount_printed": "72,000"
+      },
+      {
+        "description": "VPN回線利用料",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": null,
+        "amount_printed": "45,000"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

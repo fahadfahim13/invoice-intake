@@ -1,0 +1,81 @@
+{
+  "model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "resolved_model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "prompt_version": "v3",
+  "file_sha256": "a004d02759f4841f024e19581721a0c3cd18d7f7352c35d6a833bdbcaf0da651",
+  "usage": {
+    "prompt_tokens": 2736,
+    "completion_tokens": 453,
+    "total_tokens": 3189,
+    "cost": 0.0006822,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0006822,
+      "upstream_inference_prompt_cost": 0.0004104,
+      "upstream_inference_completions_cost": 0.0002718
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 10.04,
+  "data": {
+    "is_invoice": true,
+    "supplier_name": "東京フーズ株式会社",
+    "supplier_registration_no": "T3030003000303",
+    "invoice_number": "TF-2026-0125",
+    "issue_date_printed": "令和8年1月25日",
+    "due_date_printed": "2026年2月25日",
+    "header_total_printed": "118,936",
+    "subtotal_printed": "110,000",
+    "total_printed": "118,936",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "6,800",
+        "tax_printed": "680"
+      },
+      {
+        "rate_printed": "8%",
+        "taxable_base_printed": "103,200",
+        "tax_printed": "8,256"
+      }
+    ],
+    "lines": [
+      {
+        "description": "冷凍食材セット",
+        "quantity_printed": "12",
+        "unit": "箱",
+        "unit_price_printed": "8,600",
+        "tax_rate_printed": "8%",
+        "amount_printed": "103,200"
+      },
+      {
+        "description": "保冷配送料",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": "10%",
+        "amount_printed": "6,800"
+      }
+    ],
+    "handwritten_marks": [
+      {
+        "text": "→3/15に変更",
+        "near": "お支払期日",
+        "kind": "field_correction",
+        "affected_field": "due_date",
+        "proposed_value": "3/15"
+      }
+    ],
+    "unreadable_fields": []
+  }
+}

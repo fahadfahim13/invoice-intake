@@ -1,0 +1,89 @@
+{
+  "model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "resolved_model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "prompt_version": "v3",
+  "file_sha256": "40a5e04e550a4ebe6557db200c38d8a5915fc772e8ae5c8152301883343a94df",
+  "usage": {
+    "prompt_tokens": 4720,
+    "completion_tokens": 543,
+    "total_tokens": 5263,
+    "cost": 0.0010338,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0010338,
+      "upstream_inference_prompt_cost": 0.000708,
+      "upstream_inference_completions_cost": 0.0003258
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 11.08,
+  "data": {
+    "is_invoice": true,
+    "supplier_name": "東京フーズ株式会社",
+    "supplier_registration_no": "T3030003000303",
+    "invoice_number": "TF-2026-0115",
+    "issue_date_printed": "2026年1月15日",
+    "due_date_printed": "2026年2月15日",
+    "header_total_printed": "125,357",
+    "subtotal_printed": "115,340",
+    "total_printed": "125,357",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "39,500",
+        "tax_printed": "3,950"
+      },
+      {
+        "rate_printed": "8%",
+        "taxable_base_printed": "75,840",
+        "tax_printed": "6,067"
+      }
+    ],
+    "lines": [
+      {
+        "description": "業務用コーヒー豆 1kg",
+        "quantity_printed": "24",
+        "unit": "袋",
+        "unit_price_printed": "2,800",
+        "tax_rate_printed": "8%",
+        "amount_printed": "67,200"
+      },
+      {
+        "description": "紙コップ 100個入",
+        "quantity_printed": "30",
+        "unit": "箱",
+        "unit_price_printed": "1,200",
+        "tax_rate_printed": "10%",
+        "amount_printed": "36,000"
+      },
+      {
+        "description": "ミネラルウォーター 2L",
+        "quantity_printed": "48",
+        "unit": "本",
+        "unit_price_printed": "180",
+        "tax_rate_printed": "8%",
+        "amount_printed": "8,640"
+      },
+      {
+        "description": "配送手数料",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": "10%",
+        "amount_printed": "3,500"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

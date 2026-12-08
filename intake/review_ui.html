@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice intake – review queue</title>
+<style>
+  :root { --ink:#1d2433; --mute:#667085; --line:#e4e7ec; --bg:#f7f8fa; --ok:#067647; --okbg:#ecfdf3;
+          --warn:#b54708; --warnbg:#fffaeb; --bad:#b42318; --badbg:#fef3f2; --blue:#1849a9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; }
+  header h1 { font-size:16px; margin:0; }
+  header .counts span { margin-right:12px; color:var(--mute); }
+  main { display:grid; grid-template-columns:330px 1fr; height:calc(100vh - 50px); }
+  #list { overflow:auto; border-right:1px solid var(--line); background:#fff; }
+  .item { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .item:hover, .item.sel { background:#f0f4ff; }
+  .item .top { display:flex; justify-content:space-between; gap:8px; }
+  .item .sub { color:var(--mute); font-size:12px; margin-top:2px; }
+  .badge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .REGISTERED { color:var(--ok); background:var(--okbg); }
+  .NEEDS_REVIEW { color:var(--warn); background:var(--warnbg); }
+  .DUPLICATE, .REJECTED, .FAILED { color:var(--bad); background:var(--badbg); }
+  #detail { display:grid; grid-template-columns:1fr 1fr; overflow:hidden; }
+  #pages { overflow:auto; padding:12px; background:#eef0f3; }
+  #pages img { width:100%; display:block; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,.15); background:#fff; }
+  #form { overflow:auto; padding:16px 20px; background:#fff; }
+  .empty { padding:40px; color:var(--mute); }
+  h2 { font-size:15px; margin:0 0 8px; }
+  h3 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin:18px 0 6px; }
+  .issue { padding:6px 10px; border-radius:6px; margin-bottom:6px; font-size:13px; }
+  .issue.REVIEW { background:var(--warnbg); border-left:3px solid var(--warn); }
+  .issue.INFO { background:#f2f4f7; border-left:3px solid #98a2b3; }
+  .issue code { font-size:11px; font-weight:700; margin-right:6px; }
+  .grid { display:grid; grid-template-columns:120px 1fr; gap:6px 10px; align-items:center; }
+  label { color:var(--mute); font-size:12px; }
+  input, select { font:inherit; padding:5px 7px; border:1px solid var(--line); border-radius:6px; width:100%; }
+  input.num { text-align:right; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th { text-align:left; color:var(--mute); font-weight:500; font-size:11px; padding:4px; }
+  td { padding:2px; }
+  td input { padding:4px 5px; }
+  .preview { padding:8px 10px; border-radius:6px; font-size:13px; margin-top:10px; }
+  .preview.ok { background:var(--okbg); color:var(--ok); }
+  .preview.bad { background:var(--badbg); color:var(--bad); }
+  .actions { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  .audit { font-size:12px; color:var(--mute); }
+  .audit div { padding:2px 0; border-bottom:1px dashed var(--line); }
+  .small { font-size:12px; color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Invoice intake – review queue</h1>
+  <div class="counts" id="counts"></div>
+  <div style="margin-left:auto" class="small">Reviewer: <input id="reviewer" style="width:140px" placeholder="your name"></div>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="detail"><div class="empty">Select a document on the left. Items marked NEEDS_REVIEW are waiting for you.</div></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yen = n => n == null ? "—" : "¥" + Number(n).toLocaleString();
+let partners = [], current = null;
+$("#reviewer").value = localStorage.getItem("reviewer") || "";
+$("#reviewer").onchange = e => localStorage.setItem("reviewer", e.target.value);
+
+async function loadList(selectId) {
+  const docs = await (await fetch("/api/documents")).json();
+  const by = {}; docs.forEach(d => by[d.status] = (by[d.status] || 0) + 1);
+  $("#counts").innerHTML = Object.entries(by).map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join("");
+  const order = {NEEDS_REVIEW:0, FAILED:1, DUPLICATE:2, REJECTED:3, REGISTERED:4};
+  docs.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.filename.localeCompare(b.filename));
+  $("#list").innerHTML = docs.map(d => {
+    const reasons = (d.issues || []).filter(i => i.severity === "REVIEW").map(i => i.code);
+    return `<div class="item ${current && current.id === d.id ? "sel" : ""}" data-id="${d.id}">
+      <div class="top"><b>${esc(d.filename)}</b><span class="badge ${d.status}">${d.status}</span></div>
+      <div class="sub">${esc(d.invoice_number || "?")} · ${esc(d.partner_code || "no partner")} · ${yen(d.total)}${d.accounting_id ? " · " + d.accounting_id : ""}</div>
+      ${reasons.length ? `<div class="sub" style="color:var(--warn)">${[...new Set(reasons)].join(", ")}</div>` : ""}
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".item").forEach(el => el.onclick = () => openDoc(+el.dataset.id));
+  if (selectId) openDoc(selectId);
+}
+
+function lineRow(l, i) {
+  return `<tr data-i="${i}">
+    <td><input data-k="description" value="${esc(l.description)}"></td>
+    <td style="width:60px"><input class="num" data-k="quantity" value="${l.quantity ?? ""}"></td>
+    <td style="width:50px"><input data-k="unit" value="${esc(l.unit)}"></td>
+    <td style="width:80px"><input class="num" data-k="unit_price" value="${l.unit_price ?? ""}"></td>
+    <td style="width:90px"><input class="num" data-k="amount" value="${l.amount ?? ""}"></td>
+    <td style="width:70px"><select data-k="tax_code">${["T10","T08"].map(c => `<option ${l.tax_code === c ? "selected" : ""}>${c}</option>`).join("")}</select></td>
+    <td><button class="danger" data-del="${i}" title="remove line">×</button></td></tr>`;
+}
+
+async function openDoc(id) {
+  const d = await (await fetch(`/api/documents/${id}`)).json();
+  current = d;
+  document.querySelectorAll(".item").forEach(el => el.classList.toggle("sel", +el.dataset.id === id));
+  const p = d.payload || {lines: []};
+  const editable = !["REGISTERED", "DUPLICATE"].includes(d.status);
+  const pm = d.partner_match || {};
+  const pages = Array.from({length: d.page_count}, (_, i) => `<img src="/pages/${d.id}/${i}.png" alt="page ${i + 1}">`).join("");
+  const issues = (d.issues || []).map(i => `<div class="issue ${i.severity}"><code>${i.code}</code>${esc(i.message)}</div>`).join("") || `<div class="small">No issues.</div>`;
+  const marks = ((d.transcription || {}).handwritten_marks || []).map(m => `<div class="issue INFO">✍ “${esc(m.text)}” near ${esc(m.near)} → ${esc(m.kind)}${m.affected_field !== "none" ? `, changes <b>${esc(m.affected_field)}</b> to ${esc(m.proposed_value)}` : ""}</div>`).join("");
+  $("#detail").innerHTML = `
+    <div id="pages">${pages}</div>
+    <div id="form">
+      <h2>${esc(d.filename)} <span class="badge ${d.status}">${d.status}</span> ${d.accounting_id ? `<span class="small">${d.accounting_id}</span>` : ""}</h2>
+      <h3>Why it is here</h3>${issues}${marks}
+      <h3>Supplier</h3>
+      <div class="small">Printed: ${esc(pm.printed_name)} · ${esc(pm.printed_reg_no)} — match: <b>${esc(pm.method)}</b></div>
+      <div class="grid" style="margin-top:6px">
+        <label>Partner</label><select id="f_partner_code"><option value="">— not in master —</option>${partners.map(x => `<option value="${x.partner_code}" ${p.partner_code === x.partner_code ? "selected" : ""}>${x.partner_code} ${esc(x.name)} (${x.registration_no})</option>`).join("")}</select>
+        <label>Invoice no.</label><input id="f_invoice_number" value="${esc(p.invoice_number)}">
+        <label>Issue date</label><input id="f_issue_date" value="${esc(p.issue_date)}" placeholder="YYYY-MM-DD">
+        <label>Due date</label><input id="f_due_date" value="${esc(p.due_date)}" placeholder="YYYY-MM-DD">
+      </div>
+      <h3>Lines</h3>
+      <table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Unit price</th><th>Amount</th><th>Tax</th><th></th></tr></thead>
+        <tbody id="lines">${p.lines.map(lineRow).join("")}</tbody></table>
+      <button id="addLine" style="margin-top:6px">+ line</button>
+      <h3>Totals (as printed)</h3>
+      <div class="grid">
+        <label>Subtotal</label><input class="num" id="f_subtotal" value="${p.subtotal ?? ""}">
+        <label>Tax</label><input class="num" id="f_tax_amount" value="${p.tax_amount ?? ""}">
+        <label>Total</label><input class="num" id="f_total_amount" value="${p.total_amount ?? ""}">
+      </div>
+      <div id="preview"></div>
+      <div class="grid" style="margin-top:10px"><label>Note</label><input id="f_note" placeholder="e.g. supplier confirmed new due date by phone"></div>
+      <div class="actions">
+        <button id="check">Check against accounting rules</button>
+        <button class="primary" id="approve" ${editable ? "" : "disabled"}>Approve &amp; register</button>
+        <button class="danger" id="reject" ${editable ? "" : "disabled"}>Reject</button>
+      </div>
+      <h3>Audit trail</h3>
+      <div class="audit">${(d.audit || []).map(a => `<div>${esc(a.at)} · <b>${esc(a.actor)}</b> · ${esc(a.action)}</div>`).join("")}</div>
+    </div>`;
+  showPreview(d.api_preview);
+  $("#lines").onclick = e => { if (e.target.dataset.del !== undefined) { e.target.closest("tr").remove(); } };
+  $("#addLine").onclick = () => $("#lines").insertAdjacentHTML("beforeend", lineRow({description:"", unit:"式", tax_code:"T10"}, Date.now()));
+  $("#check").onclick = check;
+  $("#approve").onclick = approve;
+  $("#reject").onclick = reject;
+}
+
+const num = v => { v = String(v).replace(/[,¥\s]/g, ""); if (v === "") return null; const n = Number(v); return Number.isInteger(n) ? n : v; };
+function collect() {
+  const lines = [...document.querySelectorAll("#lines tr")].map(tr => {
+    const g = k => tr.querySelector(`[data-k="${k}"]`).value;
+    return {description: g("description").trim(), quantity: num(g("quantity")), unit: g("unit").trim(),
+            unit_price: num(g("unit_price")), amount: num(g("amount")), tax_code: g("tax_code")};
+  });
+  return {partner_code: $("#f_partner_code").value || null, invoice_number: $("#f_invoice_number").value.trim(),
+    issue_date: $("#f_issue_date").value.trim(), due_date: $("#f_due_date").value.trim(), currency: "JPY",
+    lines, subtotal: num($("#f_subtotal").value), tax_amount: num($("#f_tax_amount").value), total_amount: num($("#f_total_amount").value)};
+}
+function showPreview(problems) {
+  $("#preview").innerHTML = problems.length
+    ? `<div class="preview bad">The accounting system will refuse this as it stands:<br>• ${problems.map(esc).join("<br>• ")}</div>`
+    : `<div class="preview ok">Passes the accounting system's checks.</div>`;
+}
+async function check() {
+  const r = await (await fetch(`/api/documents/${current.id}/check`, {method:"POST", body: JSON.stringify({payload: collect()})})).json();
+  showPreview(r.problems);
+}
+async function approve() {
+  const reviewer = $("#reviewer").value.trim();
+  if (!reviewer) { alert("Enter your name (top right) first – it goes into the audit trail."); return; }
+  const open = (current.issues || []).filter(i => i.severity === "REVIEW");
+  if (open.length && !confirm(`You are approving with ${open.length} open issue(s):\n- ` + open.map(i => i.code).join("\n- ") + "\n\nRegister?")) return;
+  const r = await (await fetch(`/api/documents/${current.id}/approve`, {method:"POST", body: JSON.stringify({payload: collect(), reviewer, note: $("#f_note").value})})).json();
+  await loadList(current.id);
+}
+async function reject() {
+  const reviewer = $("#reviewer").value.trim() || "reviewer";
+  const reason = prompt("Reason for rejecting (goes into the audit trail):");
+  if (reason === null) return;
+  await fetch(`/api/documents/${current.id}/reject`, {method:"POST", body: JSON.stringify({reviewer, reason})});
+  await loadList(current.id);
+}
+(async () => { partners = await (await fetch("/api/partners")).json(); loadList(); })();
+</script>
+</body>
+</html>

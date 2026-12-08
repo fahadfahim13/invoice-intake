@@ -1,0 +1,76 @@
+{
+  "model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "resolved_model": "qwen/qwen3-vl-30b-a3b-instruct",
+  "prompt_version": "v3",
+  "file_sha256": "87a3d62cf96a5945ce4a809af0b266103b737e88141962b90159509253cb0740",
+  "usage": {
+    "prompt_tokens": 2736,
+    "completion_tokens": 440,
+    "total_tokens": 3176,
+    "cost": 0.0006744,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0006744,
+      "upstream_inference_prompt_cost": 0.0004104,
+      "upstream_inference_completions_cost": 0.000264
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 6.76,
+  "data": {
+    "is_invoice": true,
+    "supplier_name": "みらいITソリューションズ株式会社",
+    "supplier_registration_no": "T5050005000505",
+    "invoice_number": "MIT-2026-014",
+    "issue_date_printed": "2026年2月10日",
+    "due_date_printed": "2026年3月31日",
+    "header_total_printed": "594,000",
+    "subtotal_printed": "540,000",
+    "total_printed": "594,000",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "540,000",
+        "tax_printed": "54,000"
+      }
+    ],
+    "lines": [
+      {
+        "description": "業務システム改修",
+        "quantity_printed": "5",
+        "unit": "式",
+        "unit_price_printed": "24,000",
+        "tax_rate_printed": "10%",
+        "amount_printed": "450,000"
+      },
+      {
+        "description": "追加ライセンス",
+        "quantity_printed": "5",
+        "unit": "本",
+        "unit_price_printed": "24,000",
+        "tax_rate_printed": "10%",
+        "amount_printed": "120,000"
+      },
+      {
+        "description": "値引き",
+        "quantity_printed": "5",
+        "unit": "式",
+        "unit_price_printed": "24,000",
+        "tax_rate_printed": "10%",
+        "amount_printed": "△ 30,000"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}
