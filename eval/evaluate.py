@@ -58,6 +58,7 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     truth = json.loads((ROOT / "eval" / "ground_truth.json").read_text(encoding="utf-8"))
     models = [m for m in (config.PRIMARY_MODEL, config.SECOND_MODEL) if m]
+    failed = False
     for model in models:
         totals, misses = {}, []
         for filename, t in truth.items():
@@ -77,6 +78,7 @@ def main() -> int:
         for field, (ok, n) in totals.items():
             print(f"  {field:<15} {ok:>2}/{n}")
         if misses:
+            failed = True
             print("  misses: " + "; ".join(misses))
 
     db = config.DB_PATH
@@ -98,7 +100,10 @@ def main() -> int:
                and any(d["payload"].get(k) != truth[f][k] for k in ("partner_code", "invoice_number",
                                                                        "issue_date", "due_date", "total_amount"))]
         print(f"  registered with a wrong header field: {len(bad)} {bad if bad else ''}")
-    return 0
+        failed = failed or right != len(truth) or bool(bad)
+    else:
+        print("\n(no state/intake.sqlite3 yet: run `python run.py --no-ui` first to score routing)")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

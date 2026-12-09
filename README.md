@@ -1,5 +1,7 @@
 # Invoice intake — read, verify, register
 
+[![tests](https://github.com/fahadfahim13/invoice-intake/actions/workflows/ci.yml/badge.svg)](https://github.com/fahadfahim13/invoice-intake/actions/workflows/ci.yml)
+
 Reads supplier invoices (PDF, scans, photos; Japanese), turns them into accounting
 entries, checks them, registers the safe ones in the accounting system through its API,
 and puts everything else in a review queue with the reason it is there.
