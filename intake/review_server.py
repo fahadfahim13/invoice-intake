@@ -165,6 +165,7 @@ def make_handler(conn):
                 self._json(404, {"error": "not found"})
                 return
             if not self._same_origin_json():
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 self._json(403, {"error": "requests must come from the review screen"})
                 return
             try:

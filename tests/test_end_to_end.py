@@ -46,6 +46,7 @@ class EndToEnd(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
         if cls.proc:
             cls.proc.terminate()
+            cls.proc.wait()
 
     def test_routing_matches_ground_truth(self):
         truth = json.loads((ROOT / "eval" / "ground_truth.json").read_text(encoding="utf-8"))
@@ -65,6 +66,14 @@ class EndToEnd(unittest.TestCase):
             for key in ("issue_date", "due_date", "subtotal", "tax_amount", "total_amount"):
                 self.assertEqual(r[key], t[key], f"{t['invoice_number']} {key}")
             self.assertEqual(r["line_count"], len(t["lines"]))
+        # the API does not return lines, so compare what was posted (stored payload)
+        docs = {d["filename"]: d for d in store.all_documents(self.conn)}
+        for filename, t in truth.items():
+            if t["expected_status"] != "REGISTERED":
+                continue
+            posted = docs[filename]["payload"]["lines"]
+            key = lambda l: (l["amount"], l["quantity"], l["unit_price"], l["tax_code"])
+            self.assertEqual(sorted(map(key, posted)), sorted(map(key, t["lines"])), filename)
 
     def test_rerun_is_idempotent(self):
         before = len(api_client.invoices())

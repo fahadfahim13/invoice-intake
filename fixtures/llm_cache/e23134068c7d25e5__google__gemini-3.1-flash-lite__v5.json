@@ -1,0 +1,70 @@
+{
+  "model": "google/gemini-3.1-flash-lite",
+  "resolved_model": "google/gemini-3.1-flash-lite",
+  "prompt_version": "v5",
+  "file_sha256": "e23134068c7d25e5ff08b3637b539fae94cff4cba4b3a11121326887173b9e41",
+  "usage": {
+    "prompt_tokens": 2633,
+    "completion_tokens": 440,
+    "total_tokens": 3073,
+    "cost": 0.00131825,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00131825,
+      "upstream_inference_prompt_cost": 0.00065825,
+      "upstream_inference_completions_cost": 0.00066
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 2.78,
+  "data": {
+    "is_invoice": true,
+    "addressee": "株式会社サンプル商事 経理部",
+    "bank_account_printed": "架空銀行 丸の内支店 普通 1234567",
+    "supplier_name": "有限会社佐藤商店",
+    "supplier_registration_no": "T2020002000202",
+    "invoice_number": "SATO-260205",
+    "issue_date_printed": "令和8年2月5日",
+    "due_date_printed": "令和8年3月31日",
+    "header_total_printed": "125,070",
+    "subtotal_printed": "113,700",
+    "total_printed": "125,070",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "113,700",
+        "tax_printed": "11,370"
+      }
+    ],
+    "lines": [
+      {
+        "description": "清掃用品一式",
+        "quantity_printed": null,
+        "unit": "式",
+        "unit_price_printed": null,
+        "tax_rate_printed": null,
+        "amount_printed": "34,500"
+      },
+      {
+        "description": "トイレットペーパー",
+        "quantity_printed": "40",
+        "unit": "箱",
+        "unit_price_printed": "1,980",
+        "tax_rate_printed": null,
+        "amount_printed": "79,200"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

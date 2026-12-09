@@ -193,7 +193,7 @@ class HandwritingAndCrossChecks(unittest.TestCase):
 
     def test_text_layer_catches_a_misread_number(self):
         c = build_candidate(transcription())
-        layer = "YM-1 150,000 136,000 18,000 304,000 334,400"
+        layer = "T1010001000101 YM-1 150,000 136,000 18,000 304,000 30,400 334,400"
         self.assertEqual(codes(check_text_layer(c, layer)), set())
         c.lines[1]["amount"] = 163000
         self.assertIn("TEXT_LAYER_DISAGREES", codes(check_text_layer(c, layer)))

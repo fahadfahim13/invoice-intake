@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
 
@@ -115,8 +116,12 @@ def process_file(conn, path: Path, master: list, registered: set, log=print) -> 
     doc_id = store.upsert(conn, {"filename": path.name, "sha256": doc.sha256, "kind": doc.kind,
                                  "status": "PROCESSING"})
     try:
-        primary = transcribe(doc, config.PRIMARY_MODEL)
-        second = transcribe(doc, config.SECOND_MODEL) if config.SECOND_MODEL else None
+        # The two readings are independent, so they run in parallel.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(transcribe, doc, config.PRIMARY_MODEL)
+            f2 = pool.submit(transcribe, doc, config.SECOND_MODEL) if config.SECOND_MODEL else None
+            primary = f1.result()
+            second = f2.result() if f2 else None
         c = build_candidate(primary.data)
         c2 = build_candidate(second.data) if second else None
     except (LLMError, AttributeError, TypeError, KeyError, ValueError) as exc:

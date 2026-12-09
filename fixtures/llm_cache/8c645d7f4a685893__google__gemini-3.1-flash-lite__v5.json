@@ -1,0 +1,70 @@
+{
+  "model": "google/gemini-3.1-flash-lite",
+  "resolved_model": "google/gemini-3.1-flash-lite",
+  "prompt_version": "v5",
+  "file_sha256": "8c645d7f4a685893373858ca75479ede112364b767a980b0a0040402253e8aa1",
+  "usage": {
+    "prompt_tokens": 2633,
+    "completion_tokens": 446,
+    "total_tokens": 3079,
+    "cost": 0.00132725,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00132725,
+      "upstream_inference_prompt_cost": 0.00065825,
+      "upstream_inference_completions_cost": 0.000669
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 2.72,
+  "data": {
+    "is_invoice": true,
+    "addressee": "株式会社サンプル商事 経理部",
+    "bank_account_printed": "架空銀行 丸の内支店 普通 1234567",
+    "supplier_name": "大阪機械工業株式会社",
+    "supplier_registration_no": "T4040004000404",
+    "invoice_number": "OSK-26-0128",
+    "issue_date_printed": "2026年1月28日",
+    "due_date_printed": "2026年2月20日",
+    "header_total_printed": "147,497",
+    "subtotal_printed": "134,088",
+    "total_printed": "147,497",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "134,088",
+        "tax_printed": "13,408"
+      }
+    ],
+    "lines": [
+      {
+        "description": "シャフト加工",
+        "quantity_printed": "37",
+        "unit": "個",
+        "unit_price_printed": "2,733",
+        "tax_rate_printed": null,
+        "amount_printed": "101,121"
+      },
+      {
+        "description": "熱処理",
+        "quantity_printed": "37",
+        "unit": "個",
+        "unit_price_printed": "891",
+        "tax_rate_printed": null,
+        "amount_printed": "32,967"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

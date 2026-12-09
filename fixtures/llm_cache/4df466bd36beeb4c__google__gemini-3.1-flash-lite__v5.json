@@ -1,0 +1,262 @@
+{
+  "model": "google/gemini-3.1-flash-lite",
+  "resolved_model": "google/gemini-3.1-flash-lite",
+  "prompt_version": "v5",
+  "file_sha256": "4df466bd36beeb4cb968cecb11e3c652dcc6b6fdca989209c9bd29019988eb3f",
+  "usage": {
+    "prompt_tokens": 3725,
+    "completion_tokens": 2457,
+    "total_tokens": 6182,
+    "cost": 0.00461675,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00461675,
+      "upstream_inference_prompt_cost": 0.00093125,
+      "upstream_inference_completions_cost": 0.0036855
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "seconds": 6.77,
+  "data": {
+    "is_invoice": true,
+    "addressee": "株式会社サンプル商事 経理部",
+    "bank_account_printed": "架空銀行 丸の内支店 普通 1234567",
+    "supplier_name": "大阪機械工業株式会社",
+    "supplier_registration_no": "T4040004000404",
+    "invoice_number": "OSK-26-0112",
+    "issue_date_printed": "2026年1月12日",
+    "due_date_printed": "2026年2月20日",
+    "header_total_printed": "1,560,988",
+    "subtotal_printed": "1,419,080",
+    "total_printed": "1,560,988",
+    "tax_lines": [
+      {
+        "rate_printed": "10%",
+        "taxable_base_printed": "1,419,080",
+        "tax_printed": "141,908"
+      }
+    ],
+    "lines": [
+      {
+        "description": "治具部材 No.001",
+        "quantity_printed": "6",
+        "unit": "個",
+        "unit_price_printed": "930",
+        "tax_rate_printed": null,
+        "amount_printed": "5,580"
+      },
+      {
+        "description": "治具部材 No.002",
+        "quantity_printed": "7",
+        "unit": "個",
+        "unit_price_printed": "1,060",
+        "tax_rate_printed": null,
+        "amount_printed": "7,420"
+      },
+      {
+        "description": "治具部材 No.003",
+        "quantity_printed": "8",
+        "unit": "個",
+        "unit_price_printed": "1,190",
+        "tax_rate_printed": null,
+        "amount_printed": "9,520"
+      },
+      {
+        "description": "治具部材 No.004",
+        "quantity_printed": "9",
+        "unit": "個",
+        "unit_price_printed": "1,320",
+        "tax_rate_printed": null,
+        "amount_printed": "11,880"
+      },
+      {
+        "description": "治具部材 No.005",
+        "quantity_printed": "10",
+        "unit": "個",
+        "unit_price_printed": "1,450",
+        "tax_rate_printed": null,
+        "amount_printed": "14,500"
+      },
+      {
+        "description": "治具部材 No.006",
+        "quantity_printed": "11",
+        "unit": "個",
+        "unit_price_printed": "1,580",
+        "tax_rate_printed": null,
+        "amount_printed": "17,380"
+      },
+      {
+        "description": "治具部材 No.007",
+        "quantity_printed": "12",
+        "unit": "個",
+        "unit_price_printed": "1,710",
+        "tax_rate_printed": null,
+        "amount_printed": "20,520"
+      },
+      {
+        "description": "治具部材 No.008",
+        "quantity_printed": "13",
+        "unit": "個",
+        "unit_price_printed": "1,840",
+        "tax_rate_printed": null,
+        "amount_printed": "23,920"
+      },
+      {
+        "description": "治具部材 No.009",
+        "quantity_printed": "14",
+        "unit": "個",
+        "unit_price_printed": "1,970",
+        "tax_rate_printed": null,
+        "amount_printed": "27,580"
+      },
+      {
+        "description": "治具部材 No.010",
+        "quantity_printed": "15",
+        "unit": "個",
+        "unit_price_printed": "2,100",
+        "tax_rate_printed": null,
+        "amount_printed": "31,500"
+      },
+      {
+        "description": "治具部材 No.011",
+        "quantity_printed": "16",
+        "unit": "個",
+        "unit_price_printed": "2,230",
+        "tax_rate_printed": null,
+        "amount_printed": "35,680"
+      },
+      {
+        "description": "治具部材 No.012",
+        "quantity_printed": "17",
+        "unit": "個",
+        "unit_price_printed": "2,360",
+        "tax_rate_printed": null,
+        "amount_printed": "40,120"
+      },
+      {
+        "description": "治具部材 No.013",
+        "quantity_printed": "18",
+        "unit": "個",
+        "unit_price_printed": "2,490",
+        "tax_rate_printed": null,
+        "amount_printed": "44,820"
+      },
+      {
+        "description": "治具部材 No.014",
+        "quantity_printed": "19",
+        "unit": "個",
+        "unit_price_printed": "2,620",
+        "tax_rate_printed": null,
+        "amount_printed": "49,780"
+      },
+      {
+        "description": "治具部材 No.015",
+        "quantity_printed": "20",
+        "unit": "個",
+        "unit_price_printed": "2,750",
+        "tax_rate_printed": null,
+        "amount_printed": "55,000"
+      },
+      {
+        "description": "治具部材 No.016",
+        "quantity_printed": "21",
+        "unit": "個",
+        "unit_price_printed": "2,880",
+        "tax_rate_printed": null,
+        "amount_printed": "60,480"
+      },
+      {
+        "description": "治具部材 No.017",
+        "quantity_printed": "22",
+        "unit": "個",
+        "unit_price_printed": "3,010",
+        "tax_rate_printed": null,
+        "amount_printed": "66,220"
+      },
+      {
+        "description": "治具部材 No.018",
+        "quantity_printed": "23",
+        "unit": "個",
+        "unit_price_printed": "3,140",
+        "tax_rate_printed": null,
+        "amount_printed": "72,220"
+      },
+      {
+        "description": "治具部材 No.019",
+        "quantity_printed": "24",
+        "unit": "個",
+        "unit_price_printed": "3,270",
+        "tax_rate_printed": null,
+        "amount_printed": "78,480"
+      },
+      {
+        "description": "治具部材 No.020",
+        "quantity_printed": "25",
+        "unit": "個",
+        "unit_price_printed": "3,400",
+        "tax_rate_printed": null,
+        "amount_printed": "85,000"
+      },
+      {
+        "description": "治具部材 No.021",
+        "quantity_printed": "26",
+        "unit": "個",
+        "unit_price_printed": "3,530",
+        "tax_rate_printed": null,
+        "amount_printed": "91,780"
+      },
+      {
+        "description": "治具部材 No.022",
+        "quantity_printed": "27",
+        "unit": "個",
+        "unit_price_printed": "3,660",
+        "tax_rate_printed": null,
+        "amount_printed": "98,820"
+      },
+      {
+        "description": "治具部材 No.023",
+        "quantity_printed": "28",
+        "unit": "個",
+        "unit_price_printed": "3,790",
+        "tax_rate_printed": null,
+        "amount_printed": "106,120"
+      },
+      {
+        "description": "治具部材 No.024",
+        "quantity_printed": "29",
+        "unit": "個",
+        "unit_price_printed": "3,920",
+        "tax_rate_printed": null,
+        "amount_printed": "113,680"
+      },
+      {
+        "description": "治具部材 No.025",
+        "quantity_printed": "30",
+        "unit": "個",
+        "unit_price_printed": "4,050",
+        "tax_rate_printed": null,
+        "amount_printed": "121,500"
+      },
+      {
+        "description": "治具部材 No.026",
+        "quantity_printed": "31",
+        "unit": "個",
+        "unit_price_printed": "4,180",
+        "tax_rate_printed": null,
+        "amount_printed": "129,580"
+      }
+    ],
+    "handwritten_marks": [],
+    "unreadable_fields": []
+  }
+}

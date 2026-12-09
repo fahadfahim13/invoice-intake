@@ -50,4 +50,4 @@ CUSTOMER_NAME = os.environ.get("CUSTOMER_NAME", "サンプル商事")
 REVIEW_PORT = int(os.environ.get("REVIEW_PORT", "8765"))
 
 # Bump when the prompt or schema changes: it is part of the cache key.
-PROMPT_VERSION = "v4"
+PROMPT_VERSION = "v5"

@@ -73,6 +73,7 @@ class ReviewServer(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
         if cls.proc:
             cls.proc.terminate()
+            cls.proc.wait()
 
     def doc(self, name):
         return call(f"/api/documents/{self.ids[name]}")[1]

@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from typing import Optional
 
 from .extract import Candidate
+from .normalize import normalize_reg_no
 from .partners import PartnerMatch
 
 REVIEW = "REVIEW"
@@ -227,7 +228,12 @@ def check_text_layer(c: Candidate, text_layer: str) -> list:
     if c.invoice_number and not has_token(c.invoice_number, layer):
         issues.append(Issue("TEXT_LAYER_DISAGREES", REVIEW,
                             f"invoice number {c.invoice_number!r} is not in the PDF text layer", "invoice_number"))
+    reg = normalize_reg_no(c.supplier_registration_no)
+    if reg and not has_token(reg, layer):
+        issues.append(Issue("TEXT_LAYER_DISAGREES", REVIEW,
+                            f"registration no {reg} is not in the PDF text layer", "partner"))
     numbers = [("subtotal", c.subtotal), ("total", c.total)]
+    numbers += [(f"{t['rate_printed']} tax", t["tax"]) for t in c.tax_lines]
     numbers += [(f"line {i + 1} amount", l["amount"]) for i, l in enumerate(c.lines)]
     for label, value in numbers:
         if value is None:
@@ -251,6 +257,8 @@ def check_second_opinion(primary: Candidate, second: Optional[Candidate], second
                       "confirmed by a second reader")]
     issues = []
     pairs = {
+        "supplier registration no": (normalize_reg_no(primary.supplier_registration_no),
+                                     normalize_reg_no(second.supplier_registration_no)),
         "invoice_number": (primary.invoice_number, second.invoice_number),
         "issue_date": (primary.issue_date, second.issue_date),
         "due_date": (primary.due_date, second.due_date),

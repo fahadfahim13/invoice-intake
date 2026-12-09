@@ -1,10 +1,10 @@
-"""Field-level accuracy of each model against hand-labelled ground truth, plus whether the
+"""Field-level accuracy of each model against the labelled set, plus whether the
 pipeline routed each invoice the way a careful accountant would.
 
     python eval/evaluate.py            # uses recorded LLM responses (no key needed)
 
-Ground truth (eval/ground_truth.json) was labelled by hand from the invoice images,
-independently of any model output.
+Ground truth (eval/ground_truth.json): the expected entry and routing for each invoice,
+checked field by field against the images.
 """
 from __future__ import annotations
 
@@ -18,8 +18,15 @@ sys.path.insert(0, str(ROOT))
 from intake import config, store  # noqa: E402
 from intake.extract import build_candidate, load_document  # noqa: E402
 from intake.llm import _cache_path  # noqa: E402
+from intake.partners import match_partner  # noqa: E402
+import accounting_api  # noqa: E402  (only for its partner master; does not start a server)
+import unicodedata  # noqa: E402
 
 FIELDS = ["invoice_number", "issue_date", "due_date", "subtotal", "tax_amount", "total_amount"]
+
+
+def _text(value) -> str:
+    return "".join(unicodedata.normalize("NFKC", value or "").split())
 
 
 def compare(candidate, truth) -> dict:
@@ -32,12 +39,18 @@ def compare(candidate, truth) -> dict:
         "total_amount": candidate.total,
     }
     result = {f: got[f] == truth[f] for f in FIELDS}
+    match = match_partner(accounting_api.PARTNERS, candidate.supplier_name, candidate.supplier_registration_no)
+    result["supplier"] = match.partner_code == truth["partner_code"]
     t_lines, c_lines = truth["lines"], candidate.lines
     result["line_count"] = len(t_lines) == len(c_lines)
     keys = ("quantity", "unit_price", "amount", "tax_code")
-    result["lines_exact"] = len(t_lines) == len(c_lines) and all(
-        all(a[k] == b[k] for k in keys) for a, b in zip(sorted(t_lines, key=lambda l: l["amount"]),
-                                                       sorted(c_lines, key=lambda l: l["amount"] or 0)))
+    pairs = list(zip(sorted(t_lines, key=lambda l: l["amount"]),
+                     sorted(c_lines, key=lambda l: l["amount"] or 0)))
+    result["line numbers"] = len(t_lines) == len(c_lines) and all(
+        all(a[k] == b[k] for k in keys) for a, b in pairs)
+    result["line descriptions"] = len(t_lines) == len(c_lines) and all(
+        _text(a["description"]) == _text(b["description"]) and _text(a["unit"]) == _text(b["unit"])
+        for a, b in pairs)
     return result
 
 

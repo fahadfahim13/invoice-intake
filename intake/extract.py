@@ -190,12 +190,8 @@ def transcribe(doc: LoadedDocument, model: str) -> llm.LLMResult:
         f"Transcribe this invoice. It has {len(doc.page_pngs)} page image(s); "
         "lines may continue on the next page."
     )
-    if doc.text_layer:
-        user_text += (
-            "\n\nThe PDF also has this embedded text layer (reliable characters, "
-            "but reading order may be scrambled). Use it to confirm characters:\n"
-            + doc.text_layer[:6000]
-        )
+    # The PDF text layer is deliberately NOT given to the model: it is kept as an
+    # independent check (validate.check_text_layer) on what the model read from the image.
     return llm.call_vision_json(
         file_sha=doc.sha256,
         model=model,
