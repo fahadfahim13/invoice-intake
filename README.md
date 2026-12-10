@@ -4,7 +4,7 @@ Reads supplier invoices (PDF, scans, photos; Japanese), turns them into accounti
 entries, checks them, registers the safe ones in the accounting system through its API,
 and puts everything else in a review queue with the reason it is there.
 
-The full write-up is in [SUBMISSION.md](SUBMISSION.md). Demo video (3 min): https://www.loom.com/share/82d10dbccbd54793beada16b5a66b0cf
+The full write-up is in [SUBMISSION.md](SUBMISSION.md). Demo video: https://www.loom.com/share/82d10dbccbd54793beada16b5a66b0cf
 
 ## Run it (one command)
 

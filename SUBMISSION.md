@@ -3,7 +3,7 @@
 - Name: Fahim Hasnain Fahad
 - Submission date (YYYY-MM-DD): <!-- FILL IN -->
 - Hours actually spent: about 8 hours of my own time over 2 days: research (the brief, the API, Japanese invoice rules, model options), reviewing and testing the build, reviewing the code and this write-up, checking the labelled set, and the demo. Claude Code did most of the coding.
-- Repository / how to run it: https://github.com/fahadfahim13/invoice-intake. `pip install -r requirements.txt` then `python run.py --reset`. No API key is needed: recorded model responses are replayed. Demo video (3 min): https://www.loom.com/share/82d10dbccbd54793beada16b5a66b0cf and `docs/screenshots/`. `.github/workflows/ci.yml` runs every test, the full batch and the evaluation on Python 3.9 and 3.12.
+- Repository / how to run it: https://github.com/fahadfahim13/invoice-intake. `pip install -r requirements.txt` then `python run.py --reset`. No API key is needed: recorded model responses are replayed. Demo video: https://www.loom.com/share/82d10dbccbd54793beada16b5a66b0cf and `docs/screenshots/`. `.github/workflows/ci.yml` runs every test, the full batch and the evaluation on Python 3.9 and 3.12.
 
 ## 1. Understanding the request
 
