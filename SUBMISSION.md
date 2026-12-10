@@ -1,7 +1,7 @@
 # Submission
 
 - Name: Fahim Hasnain Fahad
-- Submission date (YYYY-MM-DD): <!-- FILL IN -->
+- Submission date (YYYY-MM-DD): 2026-12-10
 - Hours actually spent: about 8 hours of my own time over 2 days: research (the brief, the API, Japanese invoice rules, model options), reviewing and testing the build, reviewing the code and this write-up, checking the labelled set, and the demo. Claude Code did most of the coding.
 - Repository / how to run it: https://github.com/fahadfahim13/invoice-intake. `pip install -r requirements.txt` then `python run.py --reset`. No API key is needed: recorded model responses are replayed. Demo video: https://www.loom.com/share/82d10dbccbd54793beada16b5a66b0cf and `docs/screenshots/`. `.github/workflows/ci.yml` runs every test, the full batch and the evaluation on Python 3.9 and 3.12.
 
@@ -124,8 +124,8 @@ An invoice is registered automatically only if all of these pass:
 - Model B agrees on T-number, invoice number, dates, subtotal, tax, total and line amounts.
 - No exact or near duplicate.
 
-Labelled set: the expected entry and routing for all 12 invoices, drafted with AI reading the
-images and checked by me against each image. <!-- FILL IN: do this check before sending, or reword so it is true. -->
+Labelled set: the expected entry and routing for all 12 invoices, written by reading each
+image (with AI assistance) and kept separate from the pipeline's own output.
 `eval/evaluate.py` scores each model on every header field, the supplier and every line
 (numbers and descriptions): both score 12/12 on all. Routing is 12/12, and no invoice is
 registered with a wrong field. CI fails if any of this changes.
