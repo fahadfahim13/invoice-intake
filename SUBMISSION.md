@@ -2,7 +2,7 @@
 
 - Name: Fahim Hasnain Fahad
 - Submission date (YYYY-MM-DD): <!-- FILL IN -->
-- Hours actually spent: <!-- FILL IN -->
+- Hours actually spent: about 8 hours of my own time over 2 days: research (the brief, the API, Japanese invoice rules, model options), reviewing and testing the build, reviewing the code and this write-up, checking the labelled set, and the demo. Claude Code did most of the coding.
 - Repository / how to run it: https://github.com/fahadfahim13/invoice-intake. `pip install -r requirements.txt` then `python run.py --reset`. No API key is needed: recorded model responses are replayed. Demo: <!-- FILL IN: video link --> and `docs/screenshots/`. `.github/workflows/ci.yml` runs every test, the full batch and the evaluation on Python 3.9 and 3.12.
 
 ## 1. Understanding the request
@@ -68,7 +68,7 @@ and a one-line reason.
 
 Beyond a strict 8-hour cut: the second model, the bank and addressee checks, and review-screen
 hardening. In 8 hours I would ship one model, the code checks, duplicates, registration and a
-basic review screen. <!-- FILL IN: one honest sentence on hours. -->
+basic review screen.
 
 ## 4. Design and technology choices
 
